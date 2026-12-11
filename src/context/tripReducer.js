@@ -1,0 +1,176 @@
+import { makeCard, makeDay, now } from '../utils/helpers.js';
+
+export const HISTORY_LIMIT = 100;
+
+export const A = {
+  HYDRATE: 'HYDRATE',
+  ADD_DAY: 'ADD_DAY',
+  UPDATE_DAY: 'UPDATE_DAY',
+  ADD_CARD: 'ADD_CARD',
+  UPDATE_CARD: 'UPDATE_CARD',
+  DELETE_CARD: 'DELETE_CARD',
+  MOVE_CARD: 'MOVE_CARD',
+  SET_BUDGET: 'SET_BUDGET',
+  UNDO: 'UNDO',
+  REDO: 'REDO',
+};
+
+export const actions = {
+  hydrate: (data) => ({ type: A.HYDRATE, data }),
+  addDay: (title) => ({ type: A.ADD_DAY, day: makeDay(title.trim()) }),
+  renameDay: (dayId, title) => ({
+    type: A.UPDATE_DAY,
+    dayId,
+    changes: { title: title.trim() },
+    at: now(),
+  }),
+  setDayArchived: (dayId, archived) => ({
+    type: A.UPDATE_DAY,
+    dayId,
+    changes: { archived },
+    at: now(),
+  }),
+  addCard: (fields, dayId) => ({ type: A.ADD_CARD, card: makeCard(fields, dayId) }),
+  updateCard: (cardId, changes) => ({ type: A.UPDATE_CARD, cardId, changes, at: now() }),
+  deleteCard: (cardId) => ({ type: A.DELETE_CARD, cardId }),
+  moveCard: (cardId, toDayId, toIndex) => ({
+    type: A.MOVE_CARD,
+    cardId,
+    toDayId,
+    toIndex,
+    at: now(),
+  }),
+  setBudget: (budget) => ({ type: A.SET_BUDGET, budget: Number(budget) || 0 }),
+  undo: () => ({ type: A.UNDO }),
+  redo: () => ({ type: A.REDO }),
+};
+
+export const initialState = {
+  hydrated: false,
+  present: { trip: { id: '', name: '', budget: 0 }, days: {}, dayOrder: [], cards: {} },
+  past: [],
+  future: [],
+};
+
+function tripData(data, action) {
+  switch (action.type) {
+    case A.ADD_DAY:
+      return {
+        ...data,
+        days: { ...data.days, [action.day.id]: action.day },
+        dayOrder: [...data.dayOrder, action.day.id],
+      };
+
+    case A.UPDATE_DAY: {
+      const day = data.days[action.dayId];
+      if (!day) return data;
+      return {
+        ...data,
+        days: { ...data.days, [day.id]: { ...day, ...action.changes, lastModifiedAt: action.at } },
+      };
+    }
+
+    case A.ADD_CARD: {
+      const { card } = action;
+      const day = data.days[card.dayId];
+      if (!day) return data;
+      return {
+        ...data,
+        cards: { ...data.cards, [card.id]: card },
+        days: { ...data.days, [day.id]: { ...day, cardIds: [...day.cardIds, card.id] } },
+      };
+    }
+
+    case A.UPDATE_CARD: {
+      const card = data.cards[action.cardId];
+      if (!card) return data;
+      return {
+        ...data,
+        cards: {
+          ...data.cards,
+          [card.id]: { ...card, ...action.changes, lastModifiedAt: action.at },
+        },
+      };
+    }
+
+    case A.DELETE_CARD: {
+      const card = data.cards[action.cardId];
+      if (!card) return data;
+      const { [card.id]: _removed, ...cards } = data.cards;
+      const day = data.days[card.dayId];
+      return {
+        ...data,
+        cards,
+        days: {
+          ...data.days,
+          [day.id]: { ...day, cardIds: day.cardIds.filter((id) => id !== card.id) },
+        },
+      };
+    }
+
+    case A.MOVE_CARD: {
+      const card = data.cards[action.cardId];
+      const from = card && data.days[card.dayId];
+      const to = data.days[action.toDayId];
+      if (!card || !to) return data;
+
+      const sourceIds = from.cardIds.filter((id) => id !== card.id);
+      const targetIds = from.id === to.id ? [...sourceIds] : [...to.cardIds];
+      targetIds.splice(action.toIndex, 0, card.id);
+
+      if (from.id === to.id && targetIds.join() === from.cardIds.join()) return data;
+
+      return {
+        ...data,
+        days: {
+          ...data.days,
+          [from.id]: { ...from, cardIds: sourceIds },
+          [to.id]: { ...to, cardIds: targetIds },
+        },
+        cards: { ...data.cards, [card.id]: { ...card, dayId: to.id, lastModifiedAt: action.at } },
+      };
+    }
+
+    case A.SET_BUDGET:
+      return { ...data, trip: { ...data.trip, budget: action.budget } };
+
+    default:
+      return data;
+  }
+}
+
+export function tripReducer(state, action) {
+  switch (action.type) {
+    case A.HYDRATE:
+      return { hydrated: true, present: action.data, past: [], future: [] };
+
+    case A.UNDO:
+      if (state.past.length === 0) return state;
+      return {
+        ...state,
+        present: state.past.at(-1),
+        past: state.past.slice(0, -1),
+        future: [...state.future, state.present],
+      };
+
+    case A.REDO:
+      if (state.future.length === 0) return state;
+      return {
+        ...state,
+        present: state.future.at(-1),
+        past: [...state.past, state.present],
+        future: state.future.slice(0, -1),
+      };
+
+    default: {
+      const present = tripData(state.present, action);
+      if (present === state.present) return state;
+      return {
+        ...state,
+        present,
+        past: [...state.past, state.present].slice(-HISTORY_LIMIT),
+        future: [],
+      };
+    }
+  }
+}

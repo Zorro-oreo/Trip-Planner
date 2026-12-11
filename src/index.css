@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 
-/* Dark mode is driven by a "dark" class on <html>, set from a useEffect in App. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 html,
