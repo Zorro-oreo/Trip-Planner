@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import ActivityCard from './ActivityCard.jsx';
 import InlineEditor from './InlineEditor.jsx';
-import { dayTotals, formatDuration, formatMoney } from '../utils/helpers.js';
+import { cardMatches, dayTotals, formatDuration, formatMoney } from '../utils/helpers.js';
 import { validateDayTitle } from '../utils/validators.js';
 import { btn } from '../utils/styles.js';
 
@@ -9,6 +9,7 @@ function DayColumn({
   day,
   cards,
   currency,
+  filters,
   onAddCard,
   onOpenCard,
   onDeleteCard,
@@ -16,6 +17,10 @@ function DayColumn({
   onArchive,
 }) {
   const totals = useMemo(() => dayTotals(day, cards), [day, cards]);
+  const visibleIds = useMemo(
+    () => day.cardIds.filter((id) => cardMatches(cards[id], filters)),
+    [day.cardIds, cards, filters],
+  );
 
   return (
     <section
@@ -44,13 +49,13 @@ function DayColumn({
         )}
       </header>
 
-      {day.cardIds.length === 0 ? (
+      {visibleIds.length === 0 ? (
         <p className="rounded-lg border-2 border-dashed border-slate-300 p-4 text-center text-sm text-slate-600 dark:border-slate-600 dark:text-slate-400">
-          No activities yet.
+          {day.cardIds.length === 0 ? 'No activities yet.' : 'No activities match the filters.'}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {day.cardIds.map((id) => (
+          {visibleIds.map((id) => (
             <ActivityCard
               key={id}
               card={cards[id]}

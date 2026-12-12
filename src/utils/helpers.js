@@ -52,6 +52,38 @@ export function tripTotals(state) {
   return { spend, activities, budget, overBudget: budget > 0 && spend > budget };
 }
 
+export function readFilters(search) {
+  const params = new URLSearchParams(search);
+  return {
+    q: params.get('q') ?? '',
+    tags: params.getAll('tag').filter((tag) => CATEGORY_TAGS.includes(tag)),
+  };
+}
+
+export function filtersToSearch({ q, tags }) {
+  const params = new URLSearchParams();
+  tags.forEach((tag) => params.append('tag', tag));
+  if (q) params.set('q', q);
+  const search = params.toString();
+  return search ? `?${search}` : '';
+}
+
+export const hasFilters = ({ q, tags }) => q.trim() !== '' || tags.length > 0;
+
+export function countMatches(data, filters) {
+  let shown = 0;
+  let total = 0;
+  for (const dayId of data.dayOrder) {
+    const day = data.days[dayId];
+    if (day.archived) continue;
+    for (const cardId of day.cardIds) {
+      total++;
+      if (cardMatches(data.cards[cardId], filters)) shown++;
+    }
+  }
+  return { shown, total };
+}
+
 export function cardMatches(card, { q = '', tags = [] }) {
   if (tags.length && !tags.some((t) => card.tags.includes(t))) return false;
   if (!q) return true;

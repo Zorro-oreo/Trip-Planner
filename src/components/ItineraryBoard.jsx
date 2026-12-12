@@ -17,7 +17,7 @@ function BoardSkeleton() {
   );
 }
 
-export default function ItineraryBoard({ currency, showArchived }) {
+export default function ItineraryBoard({ currency, showArchived, filters }) {
   const { hydrated, data, dispatch, actions, notify } = useTrip();
   const [modal, setModal] = useState(null);
   const [confirm, setConfirm] = useState(null);
@@ -88,6 +88,7 @@ export default function ItineraryBoard({ currency, showArchived }) {
               day={day}
               cards={data.cards}
               currency={currency}
+              filters={filters}
               onAddCard={addCard}
               onOpenCard={openCard}
               onDeleteCard={deleteCard}
