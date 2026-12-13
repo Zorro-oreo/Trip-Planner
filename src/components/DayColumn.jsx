@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { Fragment, memo, useMemo, useState } from 'react';
 import ActivityCard from './ActivityCard.jsx';
 import InlineEditor from './InlineEditor.jsx';
 import { cardMatches, dayTotals, formatDuration, formatMoney } from '../utils/helpers.js';
@@ -15,12 +15,41 @@ function DayColumn({
   onDeleteCard,
   onRename,
   onArchive,
+  onMoveCard,
+  onMoveBy,
 }) {
+  const [drop, setDrop] = useState(null);
   const totals = useMemo(() => dayTotals(day, cards), [day, cards]);
   const visibleIds = useMemo(
     () => day.cardIds.filter((id) => cardMatches(cards[id], filters)),
     [day.cardIds, cards, filters],
   );
+
+  const handleDragOver = (e) => {
+    if (day.archived) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const cardEls = [...e.currentTarget.querySelectorAll('[data-card-id]')];
+    const next = cardEls.find((el) => {
+      const rect = el.getBoundingClientRect();
+      return e.clientY < rect.top + rect.height / 2;
+    });
+    const beforeId = next ? next.dataset.cardId : null;
+    setDrop((current) => (current?.beforeId === beforeId ? current : { beforeId }));
+  };
+
+  const handleDragLeave = (e) => {
+    if (!e.currentTarget.contains(e.relatedTarget)) setDrop(null);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    const cardId = e.dataTransfer.getData('text/plain');
+    if (cardId) onMoveCard(cardId, day.id, drop?.beforeId ?? null);
+    setDrop(null);
+  };
+
+  const dropLine = <li aria-hidden="true" className="h-1 rounded-full bg-blue-600" />;
 
   return (
     <section
@@ -49,23 +78,34 @@ function DayColumn({
         )}
       </header>
 
-      {visibleIds.length === 0 ? (
-        <p className="rounded-lg border-2 border-dashed border-slate-300 p-4 text-center text-sm text-slate-600 dark:border-slate-600 dark:text-slate-400">
-          {day.cardIds.length === 0 ? 'No activities yet.' : 'No activities match the filters.'}
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {visibleIds.map((id) => (
-            <ActivityCard
-              key={id}
-              card={cards[id]}
-              currency={currency}
-              onOpen={onOpenCard}
-              onDelete={onDeleteCard}
-            />
-          ))}
-        </ul>
-      )}
+      <div
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`min-h-24 flex-1 rounded-lg p-1 ${drop ? 'bg-blue-100 ring-2 ring-blue-600 dark:bg-blue-950/50' : ''}`}
+      >
+        {visibleIds.length === 0 ? (
+          <p className="rounded-lg border-2 border-dashed border-slate-300 p-4 text-center text-sm text-slate-600 dark:border-slate-600 dark:text-slate-400">
+            {day.cardIds.length === 0 ? 'No activities yet.' : 'No activities match the filters.'}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {visibleIds.map((id) => (
+              <Fragment key={id}>
+                {drop?.beforeId === id && dropLine}
+                <ActivityCard
+                  card={cards[id]}
+                  currency={currency}
+                  onOpen={onOpenCard}
+                  onDelete={onDeleteCard}
+                  onMoveBy={onMoveBy}
+                />
+              </Fragment>
+            ))}
+            {drop && drop.beforeId === null && dropLine}
+          </ul>
+        )}
+      </div>
 
       <div className="mt-3 flex gap-2">
         {!day.archived && (

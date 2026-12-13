@@ -10,6 +10,7 @@ export const A = {
   UPDATE_CARD: 'UPDATE_CARD',
   DELETE_CARD: 'DELETE_CARD',
   MOVE_CARD: 'MOVE_CARD',
+  MOVE_CARD_BY: 'MOVE_CARD_BY',
   SET_BUDGET: 'SET_BUDGET',
   UNDO: 'UNDO',
   REDO: 'REDO',
@@ -33,13 +34,14 @@ export const actions = {
   addCard: (fields, dayId) => ({ type: A.ADD_CARD, card: makeCard(fields, dayId) }),
   updateCard: (cardId, changes) => ({ type: A.UPDATE_CARD, cardId, changes, at: now() }),
   deleteCard: (cardId) => ({ type: A.DELETE_CARD, cardId }),
-  moveCard: (cardId, toDayId, toIndex) => ({
+  moveCard: (cardId, toDayId, beforeId) => ({
     type: A.MOVE_CARD,
     cardId,
     toDayId,
-    toIndex,
+    beforeId,
     at: now(),
   }),
+  moveCardBy: (cardId, direction) => ({ type: A.MOVE_CARD_BY, cardId, direction, at: now() }),
   setBudget: (budget) => ({ type: A.SET_BUDGET, budget: Number(budget) || 0 }),
   undo: () => ({ type: A.UNDO }),
   redo: () => ({ type: A.REDO }),
@@ -112,11 +114,12 @@ function tripData(data, action) {
       const card = data.cards[action.cardId];
       const from = card && data.days[card.dayId];
       const to = data.days[action.toDayId];
-      if (!card || !to) return data;
+      if (!card || !to || action.beforeId === card.id) return data;
 
       const sourceIds = from.cardIds.filter((id) => id !== card.id);
       const targetIds = from.id === to.id ? [...sourceIds] : [...to.cardIds];
-      targetIds.splice(action.toIndex, 0, card.id);
+      const index = targetIds.indexOf(action.beforeId);
+      targetIds.splice(index === -1 ? targetIds.length : index, 0, card.id);
 
       if (from.id === to.id && targetIds.join() === from.cardIds.join()) return data;
 
@@ -129,6 +132,25 @@ function tripData(data, action) {
         },
         cards: { ...data.cards, [card.id]: { ...card, dayId: to.id, lastModifiedAt: action.at } },
       };
+    }
+
+    case A.MOVE_CARD_BY: {
+      const card = data.cards[action.cardId];
+      if (!card) return data;
+      const day = data.days[card.dayId];
+      const i = day.cardIds.indexOf(card.id);
+      const move = (toDayId, beforeId) =>
+        tripData(data, { type: A.MOVE_CARD, cardId: card.id, toDayId, beforeId, at: action.at });
+
+      if (action.direction === 'up') return i === 0 ? data : move(day.id, day.cardIds[i - 1]);
+      if (action.direction === 'down') {
+        return i === day.cardIds.length - 1 ? data : move(day.id, day.cardIds[i + 2] ?? null);
+      }
+
+      const openDays = data.dayOrder.filter((id) => !data.days[id].archived);
+      const step = action.direction === 'left' ? -1 : 1;
+      const targetId = openDays[openDays.indexOf(day.id) + step];
+      return targetId ? move(targetId, null) : data;
     }
 
     case A.SET_BUDGET:

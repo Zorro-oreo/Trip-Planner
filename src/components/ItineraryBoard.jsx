@@ -1,8 +1,16 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import DayColumn from './DayColumn.jsx';
 import ActivityDetailModal from './ActivityDetailModal.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import { useTrip } from '../context/tripContext.js';
+
+function describeMove(data, cardId) {
+  const card = data.cards[cardId];
+  if (!card) return '';
+  const day = data.days[card.dayId];
+  const position = day.cardIds.indexOf(cardId) + 1;
+  return `${card.title} moved to ${day.title}, position ${position} of ${day.cardIds.length}.`;
+}
 
 function BoardSkeleton() {
   return (
@@ -21,6 +29,7 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
   const { hydrated, data, dispatch, actions, notify } = useTrip();
   const [modal, setModal] = useState(null);
   const [confirm, setConfirm] = useState(null);
+  const [moved, setMoved] = useState(null);
 
   const openCard = useCallback((cardId) => setModal({ cardId }), []);
   const addCard = useCallback((dayId) => setModal({ dayId }), []);
@@ -64,6 +73,51 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
     [dispatch, actions, notify],
   );
 
+  const moveCard = useCallback(
+    (cardId, toDayId, beforeId) => {
+      dispatch(actions.moveCard(cardId, toDayId, beforeId));
+      setMoved({ cardId, keyboard: false });
+    },
+    [dispatch, actions],
+  );
+
+  const moveBy = useCallback(
+    (cardId, direction) => {
+      dispatch(actions.moveCardBy(cardId, direction));
+      setMoved({ cardId, keyboard: true });
+    },
+    [dispatch, actions],
+  );
+
+  useEffect(() => {
+    if (!moved?.keyboard) return;
+    document.querySelector(`[data-card-id="${moved.cardId}"] button`)?.focus();
+  }, [moved]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (modal || confirm) return;
+      if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const key = e.key.toLowerCase();
+      const mod = e.ctrlKey || e.metaKey;
+
+      if (key === 'n' && (mod || e.altKey)) {
+        const firstOpenDay = data.dayOrder.find((id) => !data.days[id].archived);
+        if (!firstOpenDay) return;
+        e.preventDefault();
+        setModal({ dayId: firstOpenDay });
+      } else if (mod && key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        dispatch(actions.undo());
+      } else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) {
+        e.preventDefault();
+        dispatch(actions.redo());
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modal, confirm, data, dispatch, actions]);
+
   const saveCard = (fields) => {
     if (modal.cardId) dispatch(actions.updateCard(modal.cardId, fields));
     else dispatch(actions.addCard(fields, modal.dayId));
@@ -76,6 +130,14 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
 
   return (
     <>
+      <p id="move-hint" className="mb-3 text-sm text-slate-700 dark:text-slate-300">
+        Drag cards to reorder or move them. With the keyboard, focus a card and press Alt + arrow
+        keys. Shortcuts: Ctrl+Z undo, Ctrl+Y redo, Ctrl+N (or Alt+N) new activity.
+      </p>
+      <p aria-live="polite" className="sr-only">
+        {moved ? describeMove(data, moved.cardId) : ''}
+      </p>
+
       {days.length === 0 ? (
         <p className="mt-16 text-center text-slate-700 dark:text-slate-300">
           No days yet. Use “Add day” in the toolbar to start planning.
@@ -94,6 +156,8 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
               onDeleteCard={deleteCard}
               onRename={renameDay}
               onArchive={archiveDay}
+              onMoveCard={moveCard}
+              onMoveBy={moveBy}
             />
           ))}
         </div>
