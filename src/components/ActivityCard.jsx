@@ -3,7 +3,7 @@ import { formatDuration, formatMoney } from '../utils/helpers.js';
 
 const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
-function ActivityCard({ card, currency, onOpen, onDelete, onMoveBy }) {
+function ActivityCard({ card, currency, top, height, onOpen, onDelete, onMoveBy }) {
   const [dragging, setDragging] = useState(false);
 
   const handleKeyDown = (e) => {
@@ -13,7 +13,11 @@ function ActivityCard({ card, currency, onOpen, onDelete, onMoveBy }) {
   };
 
   return (
-    <li>
+    <li
+      style={
+        top === undefined ? undefined : { position: 'absolute', top, left: 0, right: 0, height }
+      }
+    >
       <div
         draggable
         data-card-id={card.id}
@@ -23,7 +27,7 @@ function ActivityCard({ card, currency, onOpen, onDelete, onMoveBy }) {
           setDragging(true);
         }}
         onDragEnd={() => setDragging(false)}
-        className={`cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-sm active:cursor-grabbing dark:border-slate-700 dark:bg-slate-800 ${dragging ? 'opacity-40' : ''}`}
+        className={`h-full cursor-grab overflow-hidden rounded-lg border border-slate-200 bg-white p-3 shadow-sm active:cursor-grabbing dark:border-slate-700 dark:bg-slate-800 ${dragging ? 'opacity-40' : ''}`}
       >
         <div className="flex items-start gap-2">
           <button
@@ -31,7 +35,7 @@ function ActivityCard({ card, currency, onOpen, onDelete, onMoveBy }) {
             onClick={() => onOpen(card.id)}
             onKeyDown={handleKeyDown}
             aria-describedby="move-hint"
-            className="flex-1 text-left font-medium hover:underline"
+            className="min-w-0 flex-1 truncate text-left font-medium hover:underline"
             aria-label={`Open ${card.title}`}
           >
             {card.title}

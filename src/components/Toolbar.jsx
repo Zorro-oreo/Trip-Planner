@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
+import ConfirmDialog from './ConfirmDialog.jsx';
 import { useTrip } from '../context/tripContext.js';
+import { createSeedTrip } from '../utils/seed.js';
 import { CATEGORY_TAGS, countMatches, hasFilters, tripTotals } from '../utils/helpers.js';
 import { validateDayTitle } from '../utils/validators.js';
 import { btn, btnPrimary, input } from '../utils/styles.js';
 
 export default function Toolbar({ showArchived, onToggleArchived, filters, onFiltersChange }) {
-  const { hydrated, data, dispatch, actions, canUndo, canRedo } = useTrip();
+  const { hydrated, data, dispatch, actions, canUndo, canRedo, notify } = useTrip();
   const [dayTitle, setDayTitle] = useState('');
   const [error, setError] = useState(null);
+  const [confirmSeed, setConfirmSeed] = useState(false);
   const totals = useMemo(() => tripTotals(data), [data]);
   const matches = useMemo(() => countMatches(data, filters), [data, filters]);
   const filtering = hasFilters(filters);
@@ -28,6 +31,13 @@ export default function Toolbar({ showArchived, onToggleArchived, filters, onFil
         ? filters.tags.filter((t) => t !== tag)
         : [...filters.tags, tag],
     });
+
+  const loadSeed = () => {
+    const seed = createSeedTrip();
+    dispatch(actions.hydrate(seed, seed));
+    setConfirmSeed(false);
+    notify(`Loaded ${Object.keys(seed.cards).length} demo activities.`);
+  };
 
   if (!hydrated) return null;
 
@@ -79,6 +89,10 @@ export default function Toolbar({ showArchived, onToggleArchived, filters, onFil
           Show archived days
         </label>
 
+        <button type="button" className={btn} onClick={() => setConfirmSeed(true)}>
+          Load 500+ demo activities
+        </button>
+
         <p className="ml-auto self-center text-sm">
           <strong>{totals.activities}</strong> scheduled activities
         </p>
@@ -129,6 +143,16 @@ export default function Toolbar({ showArchived, onToggleArchived, filters, onFil
           {filtering && `Showing ${matches.shown} of ${matches.total} activities`}
         </p>
       </div>
+
+      {confirmSeed && (
+        <ConfirmDialog
+          title="Load demo data?"
+          message="This replaces your current trip with 520 generated activities across 13 days. Your current trip and undo history will be lost."
+          confirmLabel="Load demo data"
+          onConfirm={loadSeed}
+          onCancel={() => setConfirmSeed(false)}
+        />
+      )}
     </div>
   );
 }

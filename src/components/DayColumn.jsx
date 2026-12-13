@@ -5,6 +5,29 @@ import { cardMatches, dayTotals, formatDuration, formatMoney } from '../utils/he
 import { validateDayTitle } from '../utils/validators.js';
 import { btn } from '../utils/styles.js';
 
+const VIRTUALIZE_AFTER = 30;
+const ROW_HEIGHT = 124;
+const LIST_HEIGHT = 620;
+const OVERSCAN = 4;
+
+function VirtualCardList({ ids, renderCard }) {
+  const [scrollTop, setScrollTop] = useState(0);
+  const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
+  const last = Math.min(ids.length, Math.ceil((scrollTop + LIST_HEIGHT) / ROW_HEIGHT) + OVERSCAN);
+
+  return (
+    <div
+      className="overflow-y-auto"
+      style={{ height: LIST_HEIGHT }}
+      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+    >
+      <ul className="relative" style={{ height: ids.length * ROW_HEIGHT }}>
+        {ids.slice(first, last).map((id, i) => renderCard(id, (first + i) * ROW_HEIGHT))}
+      </ul>
+    </div>
+  );
+}
+
 function DayColumn({
   day,
   cards,
@@ -51,6 +74,19 @@ function DayColumn({
 
   const dropLine = <li aria-hidden="true" className="h-1 rounded-full bg-blue-600" />;
 
+  const renderCard = (id, top) => (
+    <ActivityCard
+      key={id}
+      card={cards[id]}
+      currency={currency}
+      top={top}
+      height={ROW_HEIGHT - 8}
+      onOpen={onOpenCard}
+      onDelete={onDeleteCard}
+      onMoveBy={onMoveBy}
+    />
+  );
+
   return (
     <section
       aria-label={day.title}
@@ -88,18 +124,14 @@ function DayColumn({
           <p className="rounded-lg border-2 border-dashed border-slate-300 p-4 text-center text-sm text-slate-600 dark:border-slate-600 dark:text-slate-400">
             {day.cardIds.length === 0 ? 'No activities yet.' : 'No activities match the filters.'}
           </p>
+        ) : visibleIds.length > VIRTUALIZE_AFTER ? (
+          <VirtualCardList ids={visibleIds} renderCard={renderCard} />
         ) : (
           <ul className="flex flex-col gap-2">
             {visibleIds.map((id) => (
               <Fragment key={id}>
                 {drop?.beforeId === id && dropLine}
-                <ActivityCard
-                  card={cards[id]}
-                  currency={currency}
-                  onOpen={onOpenCard}
-                  onDelete={onDeleteCard}
-                  onMoveBy={onMoveBy}
-                />
+                {renderCard(id)}
               </Fragment>
             ))}
             {drop && drop.beforeId === null && dropLine}
@@ -121,4 +153,11 @@ function DayColumn({
   );
 }
 
-export default memo(DayColumn);
+function sameColumn(prev, next) {
+  for (const key in next) {
+    if (key !== 'cards' && prev[key] !== next[key]) return false;
+  }
+  return next.day.cardIds.every((id) => prev.cards[id] === next.cards[id]);
+}
+
+export default memo(DayColumn, sameColumn);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTrip } from '../context/tripContext.js';
-import { setServerMode } from '../mocks/handlers.js';
+import { setServerMode } from '../mocks/serverMode.js';
 import { input } from '../utils/styles.js';
 
 export default function SyncStatus() {

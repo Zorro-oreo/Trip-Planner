@@ -8,8 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "format": "prettier --write \"src/**/*.{js,jsx,css}\"",
-    "seed": "node scripts/seedData.js"
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\""
   },
   "msw": {
     "workerDirectory": [

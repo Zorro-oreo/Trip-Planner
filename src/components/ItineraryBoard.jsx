@@ -1,9 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useState } from 'react';
 import DayColumn from './DayColumn.jsx';
-import ActivityDetailModal from './ActivityDetailModal.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
-import ConflictModal from './ConflictModal.jsx';
 import { useTrip } from '../context/tripContext.js';
+
+const ActivityDetailModal = lazy(() => import('./ActivityDetailModal.jsx'));
+const ConflictModal = lazy(() => import('./ConflictModal.jsx'));
+
+function ModalFallback({ label }) {
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50">
+      <p role="status" className="rounded-lg bg-white px-4 py-3 text-sm shadow dark:bg-slate-800">
+        Loading {label}…
+      </p>
+    </div>
+  );
+}
 
 function describeMove(data, cardId) {
   const card = data.cards[cardId];
@@ -31,6 +42,7 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
   const [modal, setModal] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [moved, setMoved] = useState(null);
+  const deferredFilters = useDeferredValue(filters);
 
   const openCard = useCallback((cardId) => setModal({ cardId }), []);
   const addCard = useCallback((dayId) => setModal({ dayId }), []);
@@ -151,7 +163,7 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
               day={day}
               cards={data.cards}
               currency={currency}
-              filters={filters}
+              filters={deferredFilters}
               onAddCard={addCard}
               onOpenCard={openCard}
               onDeleteCard={deleteCard}
@@ -164,26 +176,30 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
         </div>
       )}
 
-      {modal && (!modal.cardId || data.cards[modal.cardId]) && (
-        <ActivityDetailModal
-          card={modal.cardId ? data.cards[modal.cardId] : null}
-          currency={currency}
-          onClose={() => setModal(null)}
-          onSave={saveCard}
-          onDelete={deleteCard}
-        />
-      )}
+      <Suspense fallback={<ModalFallback label="activity details" />}>
+        {modal && (!modal.cardId || data.cards[modal.cardId]) && (
+          <ActivityDetailModal
+            card={modal.cardId ? data.cards[modal.cardId] : null}
+            currency={currency}
+            onClose={() => setModal(null)}
+            onSave={saveCard}
+            onDelete={deleteCard}
+          />
+        )}
+      </Suspense>
 
-      {conflict && (
-        <ConflictModal
-          conflict={conflict}
-          days={data.days}
-          currency={currency}
-          onKeepMine={() => resolveConflict('mine')}
-          onUseServer={() => resolveConflict('server')}
-          onClose={() => resolveConflict('mine')}
-        />
-      )}
+      <Suspense fallback={<ModalFallback label="conflict details" />}>
+        {conflict && (
+          <ConflictModal
+            conflict={conflict}
+            days={data.days}
+            currency={currency}
+            onKeepMine={() => resolveConflict('mine')}
+            onUseServer={() => resolveConflict('server')}
+            onClose={() => resolveConflict('mine')}
+          />
+        )}
+      </Suspense>
 
       {confirm && (
         <ConfirmDialog

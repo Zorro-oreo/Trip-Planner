@@ -1,10 +1,5 @@
 import { delay, http, HttpResponse } from 'msw';
-
-export const serverSettings = { mode: 'normal' };
-
-export function setServerMode(mode) {
-  serverSettings.mode = mode;
-}
+import { serverSettings } from './serverMode.js';
 
 const db = new Map();
 
