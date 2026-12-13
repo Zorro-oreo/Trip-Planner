@@ -103,13 +103,15 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
   );
 
   useEffect(() => {
-    if (!moved?.keyboard) return;
-    document.querySelector(`[data-card-id="${moved.cardId}"] button`)?.focus();
+    if (!moved) return;
+    if (moved.keyboard) document.querySelector(`[data-card-id="${moved.cardId}"] button`)?.focus();
+    const timer = setTimeout(() => setMoved(null), 3000);
+    return () => clearTimeout(timer);
   }, [moved]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (modal || confirm || conflict) return;
+      if (document.querySelector('dialog[open]')) return;
       if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
       const key = e.key.toLowerCase();
       const mod = e.ctrlKey || e.metaKey;
@@ -129,7 +131,7 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modal, confirm, conflict, data, dispatch, actions]);
+  }, [data, dispatch, actions]);
 
   const saveCard = (fields) => {
     if (modal.cardId) dispatch(actions.updateCard(modal.cardId, fields));

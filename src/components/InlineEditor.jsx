@@ -6,9 +6,15 @@ export default function InlineEditor({ value, onSave, label, validate, className
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState(null);
   const inputRef = useRef(null);
+  const buttonRef = useRef(null);
+  const returnFocus = useRef(false);
 
   useEffect(() => {
     if (editing) inputRef.current.focus();
+    else if (returnFocus.current) {
+      returnFocus.current = false;
+      buttonRef.current.focus();
+    }
   }, [editing]);
 
   const start = () => {
@@ -30,6 +36,7 @@ export default function InlineEditor({ value, onSave, label, validate, className
   if (!editing) {
     return (
       <button
+        ref={buttonRef}
         type="button"
         onClick={start}
         aria-label={`${label}: ${value}. Click to edit`}
@@ -52,8 +59,10 @@ export default function InlineEditor({ value, onSave, label, validate, className
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== 'Escape') return;
+          returnFocus.current = true;
           if (e.key === 'Enter') commit();
-          if (e.key === 'Escape') setEditing(false);
+          else setEditing(false);
         }}
       />
       {error && (

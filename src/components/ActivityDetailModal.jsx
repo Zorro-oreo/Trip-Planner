@@ -48,6 +48,12 @@ export default function ActivityDetailModal({ card, currency, onClose, onSave, o
     });
   };
 
+  const cancelEdit = () => {
+    setForm(toForm(card));
+    setErrors({});
+    setEditing(false);
+  };
+
   if (!editing) {
     return (
       <Modal key="view" title={card.title} onClose={onClose}>
@@ -149,7 +155,7 @@ export default function ActivityDetailModal({ card, currency, onClose, onSave, o
           </div>
         </fieldset>
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" className={btn} onClick={card ? () => setEditing(false) : onClose}>
+          <button type="button" className={btn} onClick={card ? cancelEdit : onClose}>
             Cancel
           </button>
           <button type="submit" className={btnPrimary}>
