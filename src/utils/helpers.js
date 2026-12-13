@@ -14,14 +14,13 @@ export const CURRENCIES = {
 
 export function formatMoney(amountEGP, currency = 'EGP') {
   const { label, rate } = CURRENCIES[currency];
-  const value = (Number(amountEGP) || 0) * rate;
+  const value = amountEGP * rate;
   return `${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${label}`;
 }
 
 export function formatDuration(minutes) {
-  const m = Math.max(0, Math.round(Number(minutes) || 0));
-  const h = Math.floor(m / 60);
-  const rest = m % 60;
+  const h = Math.floor(minutes / 60);
+  const rest = minutes % 60;
   if (h === 0) return `${rest}m`;
   return rest === 0 ? `${h}h` : `${h}h ${rest}m`;
 }
@@ -30,10 +29,8 @@ export function dayTotals(day, cards) {
   let duration = 0;
   let cost = 0;
   for (const id of day.cardIds) {
-    const card = cards[id];
-    if (!card) continue;
-    duration += Number(card.duration) || 0;
-    cost += Number(card.cost) || 0;
+    duration += cards[id].duration;
+    cost += cards[id].cost;
   }
   return { duration, cost, count: day.cardIds.length, overpacked: duration > OVERPACKED_MINUTES };
 }
@@ -43,12 +40,12 @@ export function tripTotals(state) {
   let activities = 0;
   for (const dayId of state.dayOrder) {
     const day = state.days[dayId];
-    if (!day || day.archived) continue;
+    if (day.archived) continue;
     const t = dayTotals(day, state.cards);
     spend += t.cost;
     activities += t.count;
   }
-  const budget = Number(state.trip.budget) || 0;
+  const { budget } = state.trip;
   return { spend, activities, budget, overBudget: budget > 0 && spend > budget };
 }
 
@@ -84,7 +81,7 @@ export function countMatches(data, filters) {
   return { shown, total };
 }
 
-export function cardMatches(card, { q = '', tags = [] }) {
+export function cardMatches(card, { q, tags }) {
   if (tags.length && !tags.some((t) => card.tags.includes(t))) return false;
   if (!q) return true;
   const needle = q.trim().toLowerCase();
@@ -96,17 +93,7 @@ export function makeDay(title) {
 }
 
 export function makeCard(fields, dayId) {
-  return {
-    id: newId(),
-    title: fields.title.trim(),
-    notes: (fields.notes ?? '').trim(),
-    duration: Number(fields.duration) || 0,
-    cost: Number(fields.cost) || 0,
-    tags: fields.tags ?? [],
-    dayId,
-    version: 1,
-    lastModifiedAt: now(),
-  };
+  return { id: newId(), ...fields, dayId, version: 1, lastModifiedAt: now() };
 }
 
 export function createInitialTrip() {

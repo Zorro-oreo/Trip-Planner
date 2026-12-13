@@ -20,7 +20,7 @@ export default function Toolbar({ showArchived, onToggleArchived, filters, onFil
     const message = validateDayTitle(dayTitle);
     setError(message);
     if (message) return;
-    dispatch(actions.addDay(dayTitle));
+    dispatch(actions.addDay(dayTitle.trim()));
     setDayTitle('');
   };
 

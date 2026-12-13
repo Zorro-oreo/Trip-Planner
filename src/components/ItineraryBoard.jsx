@@ -6,11 +6,11 @@ import { useTrip } from '../context/tripContext.js';
 const ActivityDetailModal = lazy(() => import('./ActivityDetailModal.jsx'));
 const ConflictModal = lazy(() => import('./ConflictModal.jsx'));
 
-function ModalFallback({ label }) {
+function ModalFallback() {
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50">
       <p role="status" className="rounded-lg bg-white px-4 py-3 text-sm shadow dark:bg-slate-800">
-        Loading {label}…
+        Loading…
       </p>
     </div>
   );
@@ -119,10 +119,10 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
         if (!firstOpenDay) return;
         e.preventDefault();
         setModal({ dayId: firstOpenDay });
-      } else if (mod && key === 'z' && !e.shiftKey) {
+      } else if (mod && key === 'z') {
         e.preventDefault();
         dispatch(actions.undo());
-      } else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) {
+      } else if (mod && key === 'y') {
         e.preventDefault();
         dispatch(actions.redo());
       }
@@ -176,7 +176,7 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
         </div>
       )}
 
-      <Suspense fallback={<ModalFallback label="activity details" />}>
+      <Suspense fallback={<ModalFallback />}>
         {modal && (!modal.cardId || data.cards[modal.cardId]) && (
           <ActivityDetailModal
             card={modal.cardId ? data.cards[modal.cardId] : null}
@@ -186,9 +186,7 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
             onDelete={deleteCard}
           />
         )}
-      </Suspense>
 
-      <Suspense fallback={<ModalFallback label="conflict details" />}>
         {conflict && (
           <ConflictModal
             conflict={conflict}

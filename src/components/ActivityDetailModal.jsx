@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Modal from './Modal.jsx';
 import { CATEGORY_TAGS, formatDuration, formatMoney } from '../utils/helpers.js';
-import { isValid, validateCard } from '../utils/validators.js';
+import { validateCard } from '../utils/validators.js';
 import { btn, btnDanger, btnPrimary, input } from '../utils/styles.js';
 
 const emptyForm = { title: '', notes: '', duration: '60', cost: '0', tags: [] };
@@ -38,7 +38,7 @@ export default function ActivityDetailModal({ card, currency, onClose, onSave, o
     e.preventDefault();
     const found = validateCard(form);
     setErrors(found);
-    if (!isValid(found)) return;
+    if (Object.keys(found).length > 0) return;
     onSave({
       title: form.title.trim(),
       notes: form.notes.trim(),

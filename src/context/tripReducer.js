@@ -24,11 +24,11 @@ export const actions = {
   syncSuccess: (sent, versions) => ({ type: A.SYNC_SUCCESS, sent, versions }),
   rollback: () => ({ type: A.ROLLBACK }),
   applyServer: (card) => ({ type: A.APPLY_SERVER, card }),
-  addDay: (title) => ({ type: A.ADD_DAY, day: makeDay(title.trim()) }),
+  addDay: (title) => ({ type: A.ADD_DAY, day: makeDay(title) }),
   renameDay: (dayId, title) => ({
     type: A.UPDATE_DAY,
     dayId,
-    changes: { title: title.trim() },
+    changes: { title },
     at: now(),
   }),
   setDayArchived: (dayId, archived) => ({
@@ -48,7 +48,7 @@ export const actions = {
     at: now(),
   }),
   moveCardBy: (cardId, direction) => ({ type: A.MOVE_CARD_BY, cardId, direction, at: now() }),
-  setBudget: (budget) => ({ type: A.SET_BUDGET, budget: Number(budget) || 0 }),
+  setBudget: (budget) => ({ type: A.SET_BUDGET, budget: Number(budget) }),
   undo: () => ({ type: A.UNDO }),
   redo: () => ({ type: A.REDO }),
 };
