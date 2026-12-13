@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import DayColumn from './DayColumn.jsx';
 import ActivityDetailModal from './ActivityDetailModal.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
+import ConflictModal from './ConflictModal.jsx';
 import { useTrip } from '../context/tripContext.js';
 
 function describeMove(data, cardId) {
@@ -26,7 +27,7 @@ function BoardSkeleton() {
 }
 
 export default function ItineraryBoard({ currency, showArchived, filters }) {
-  const { hydrated, data, dispatch, actions, notify } = useTrip();
+  const { hydrated, data, dispatch, actions, notify, conflict, resolveConflict } = useTrip();
   const [modal, setModal] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [moved, setMoved] = useState(null);
@@ -96,7 +97,7 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (modal || confirm) return;
+      if (modal || confirm || conflict) return;
       if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
       const key = e.key.toLowerCase();
       const mod = e.ctrlKey || e.metaKey;
@@ -116,7 +117,7 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modal, confirm, data, dispatch, actions]);
+  }, [modal, confirm, conflict, data, dispatch, actions]);
 
   const saveCard = (fields) => {
     if (modal.cardId) dispatch(actions.updateCard(modal.cardId, fields));
@@ -170,6 +171,17 @@ export default function ItineraryBoard({ currency, showArchived, filters }) {
           onClose={() => setModal(null)}
           onSave={saveCard}
           onDelete={deleteCard}
+        />
+      )}
+
+      {conflict && (
+        <ConflictModal
+          conflict={conflict}
+          days={data.days}
+          currency={currency}
+          onKeepMine={() => resolveConflict('mine')}
+          onUseServer={() => resolveConflict('server')}
+          onClose={() => resolveConflict('mine')}
         />
       )}
 

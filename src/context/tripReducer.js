@@ -12,12 +12,18 @@ export const A = {
   MOVE_CARD: 'MOVE_CARD',
   MOVE_CARD_BY: 'MOVE_CARD_BY',
   SET_BUDGET: 'SET_BUDGET',
+  SYNC_SUCCESS: 'SYNC_SUCCESS',
+  ROLLBACK: 'ROLLBACK',
+  APPLY_SERVER: 'APPLY_SERVER',
   UNDO: 'UNDO',
   REDO: 'REDO',
 };
 
 export const actions = {
-  hydrate: (data) => ({ type: A.HYDRATE, data }),
+  hydrate: (present, confirmed) => ({ type: A.HYDRATE, present, confirmed }),
+  syncSuccess: (sent, versions) => ({ type: A.SYNC_SUCCESS, sent, versions }),
+  rollback: () => ({ type: A.ROLLBACK }),
+  applyServer: (card) => ({ type: A.APPLY_SERVER, card }),
   addDay: (title) => ({ type: A.ADD_DAY, day: makeDay(title.trim()) }),
   renameDay: (dayId, title) => ({
     type: A.UPDATE_DAY,
@@ -50,9 +56,35 @@ export const actions = {
 export const initialState = {
   hydrated: false,
   present: { trip: { id: '', name: '', budget: 0 }, days: {}, dayOrder: [], cards: {} },
+  confirmed: null,
   past: [],
   future: [],
 };
+
+function withVersions(data, versions) {
+  const cards = { ...data.cards };
+  const days = { ...data.days };
+  for (const [id, version] of Object.entries(versions)) {
+    if (cards[id]) cards[id] = { ...cards[id], version };
+    if (days[id]) days[id] = { ...days[id], version };
+  }
+  return { ...data, cards, days };
+}
+
+function putCard(data, card) {
+  if (!data.days[card.dayId]) return data;
+  const old = data.cards[card.id];
+  const days = { ...data.days };
+  if (old && old.dayId !== card.dayId) {
+    const from = days[old.dayId];
+    days[from.id] = { ...from, cardIds: from.cardIds.filter((id) => id !== card.id) };
+  }
+  if (!old || old.dayId !== card.dayId) {
+    const to = days[card.dayId];
+    days[to.id] = { ...to, cardIds: [...to.cardIds, card.id] };
+  }
+  return { ...data, days, cards: { ...data.cards, [card.id]: card } };
+}
 
 function tripData(data, action) {
   switch (action.type) {
@@ -164,7 +196,30 @@ function tripData(data, action) {
 export function tripReducer(state, action) {
   switch (action.type) {
     case A.HYDRATE:
-      return { hydrated: true, present: action.data, past: [], future: [] };
+      return {
+        hydrated: true,
+        present: action.present,
+        confirmed: action.confirmed,
+        past: [],
+        future: [],
+      };
+
+    case A.SYNC_SUCCESS:
+      return {
+        ...state,
+        present: withVersions(state.present, action.versions),
+        confirmed: withVersions(action.sent, action.versions),
+      };
+
+    case A.ROLLBACK:
+      return { ...state, present: state.confirmed, future: [] };
+
+    case A.APPLY_SERVER:
+      return {
+        ...state,
+        present: putCard(state.present, action.card),
+        confirmed: putCard(state.confirmed, action.card),
+      };
 
     case A.UNDO:
       if (state.past.length === 0) return state;

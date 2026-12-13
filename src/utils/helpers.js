@@ -146,3 +146,38 @@ export function createInitialTrip() {
     cards,
   };
 }
+
+function sameEntity(a, b) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const strip = ({ version: _v, lastModifiedAt: _t, ...rest }) => JSON.stringify(rest);
+  return strip(a) === strip(b);
+}
+
+export function diffTrip(base, current, forceIds = new Set()) {
+  const mutations = [];
+  const add = (kind, id, before, after) => {
+    if (sameEntity(before, after)) return;
+    mutations.push({
+      kind,
+      id,
+      baseVersion: before?.version ?? 0,
+      data: after ?? null,
+      force: forceIds.has(id),
+    });
+  };
+
+  add(
+    'trip',
+    current.trip.id,
+    { ...base.trip, dayOrder: base.dayOrder },
+    { ...current.trip, dayOrder: current.dayOrder },
+  );
+  for (const id of new Set([...Object.keys(base.days), ...Object.keys(current.days)])) {
+    add('day', id, base.days[id], current.days[id]);
+  }
+  for (const id of new Set([...Object.keys(base.cards), ...Object.keys(current.cards)])) {
+    add('card', id, base.cards[id], current.cards[id]);
+  }
+  return mutations;
+}

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import InlineEditor from './InlineEditor.jsx';
+import SyncStatus from './SyncStatus.jsx';
 import { useTrip } from '../context/tripContext.js';
 import { CURRENCIES, formatMoney, tripTotals } from '../utils/helpers.js';
 import { btn, input } from '../utils/styles.js';
@@ -21,7 +22,8 @@ export default function Header({ theme, onToggleTheme, currency, onCurrencyChang
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {hydrated && <SyncStatus />}
           <label className="flex items-center gap-2 text-sm">
             Currency
             <select className={`${input} w-auto!`} value={currency} onChange={(e) => onCurrencyChange(e.target.value)}>
