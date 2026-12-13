@@ -44,6 +44,7 @@ export default function InlineEditor({ value, onSave, label, validate, className
     <div>
       <input
         ref={inputRef}
+        name="inlineEdit"
         aria-label={label}
         aria-invalid={Boolean(error)}
         className={input}

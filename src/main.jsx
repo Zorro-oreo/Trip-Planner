@@ -4,7 +4,7 @@ import App from './App.jsx';
 import './index.css';
 
 import('./mocks/browser.js')
-  .then(({ worker }) => worker.start({ onUnhandledRequest: 'bypass', quiet: true }))
+  .then(({ worker }) => worker.start({ onUnhandledFrame: 'bypass', quiet: true }))
   .finally(() => {
     createRoot(document.getElementById('root')).render(
       <StrictMode>

@@ -88,14 +88,29 @@ export default function ActivityDetailModal({ card, currency, onClose, onSave, o
     <Modal key="edit" title={card ? 'Edit activity' : 'New activity'} onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-3">
         <Field label="Title" error={errors.title}>
-          <input className={input} value={form.title} onChange={set('title')} />
+          <input
+            name="title"
+            aria-invalid={Boolean(errors.title)}
+            className={input}
+            value={form.title}
+            onChange={set('title')}
+          />
         </Field>
         <Field label="Notes" error={errors.notes}>
-          <textarea className={input} rows={3} value={form.notes} onChange={set('notes')} />
+          <textarea
+            name="notes"
+            aria-invalid={Boolean(errors.notes)}
+            className={input}
+            rows={3}
+            value={form.notes}
+            onChange={set('notes')}
+          />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Duration (minutes)" error={errors.duration}>
             <input
+              name="duration"
+              aria-invalid={Boolean(errors.duration)}
               className={input}
               type="number"
               min="0"
@@ -105,6 +120,8 @@ export default function ActivityDetailModal({ card, currency, onClose, onSave, o
           </Field>
           <Field label="Estimated cost (L.E.)" error={errors.cost}>
             <input
+              name="cost"
+              aria-invalid={Boolean(errors.cost)}
               className={input}
               type="number"
               min="0"
@@ -121,6 +138,8 @@ export default function ActivityDetailModal({ card, currency, onClose, onSave, o
               <label key={tag} className="flex items-center gap-1 text-sm">
                 <input
                   type="checkbox"
+                  name="tags"
+                  value={tag}
                   checked={form.tags.includes(tag)}
                   onChange={() => toggleTag(tag)}
                 />

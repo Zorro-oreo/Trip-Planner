@@ -20,7 +20,7 @@ function ToastItem({ toast, onDismiss }) {
         aria-label="Dismiss notification"
         className="ml-auto rounded px-1 hover:bg-white/20"
       >
-        ✕
+        <span aria-hidden="true">✕</span>
       </button>
     </div>
   );

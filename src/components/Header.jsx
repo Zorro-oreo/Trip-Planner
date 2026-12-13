@@ -26,7 +26,7 @@ export default function Header({ theme, onToggleTheme, currency, onCurrencyChang
           {hydrated && <SyncStatus />}
           <label className="flex items-center gap-2 text-sm">
             Currency
-            <select className={`${input} w-auto!`} value={currency} onChange={(e) => onCurrencyChange(e.target.value)}>
+            <select name="currency" className={`${input} w-auto!`} value={currency} onChange={(e) => onCurrencyChange(e.target.value)}>
               {Object.entries(CURRENCIES).map(([code, c]) => (
                 <option key={code} value={code}>
                   {c.label}

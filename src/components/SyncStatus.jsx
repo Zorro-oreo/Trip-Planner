@@ -24,6 +24,7 @@ export default function SyncStatus() {
       <label className="flex items-center gap-2">
         Server
         <select
+          name="serverMode"
           className={`${input} w-auto!`}
           value={mode}
           onChange={(e) => {

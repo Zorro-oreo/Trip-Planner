@@ -42,11 +42,15 @@ export default function Toolbar({ showArchived, onToggleArchived, filters, onFil
   if (!hydrated) return null;
 
   return (
-    <div className="space-y-3 border-b border-slate-200 p-4 dark:border-slate-700">
+    <section
+      aria-label="Trip tools"
+      className="space-y-3 border-b border-slate-200 p-4 dark:border-slate-700"
+    >
       <div className="flex flex-wrap items-start gap-4">
         <form onSubmit={addDay} className="flex items-start gap-2">
           <div>
             <input
+              name="dayTitle"
               aria-label="New day name"
               aria-invalid={Boolean(error)}
               placeholder="e.g. Day 3: Giza"
@@ -85,7 +89,12 @@ export default function Toolbar({ showArchived, onToggleArchived, filters, onFil
         </div>
 
         <label className="flex items-center gap-2 self-center text-sm">
-          <input type="checkbox" checked={showArchived} onChange={onToggleArchived} />
+          <input
+            type="checkbox"
+            name="showArchived"
+            checked={showArchived}
+            onChange={onToggleArchived}
+          />
           Show archived days
         </label>
 
@@ -101,6 +110,7 @@ export default function Toolbar({ showArchived, onToggleArchived, filters, onFil
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="search"
+          name="q"
           aria-label="Search activities"
           placeholder="Search activities…"
           className={`${input} w-64!`}
@@ -153,6 +163,6 @@ export default function Toolbar({ showArchived, onToggleArchived, filters, onFil
           onCancel={() => setConfirmSeed(false)}
         />
       )}
-    </div>
+    </section>
   );
 }

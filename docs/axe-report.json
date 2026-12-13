@@ -1,0 +1,59 @@
+{
+  "Board (light)": {
+    "violations": [],
+    "passes": 38,
+    "incomplete": [
+      "color-contrast",
+      "label-content-name-mismatch"
+    ]
+  },
+  "Board (dark)": {
+    "violations": [],
+    "passes": 38,
+    "incomplete": [
+      "color-contrast",
+      "label-content-name-mismatch"
+    ]
+  },
+  "Activity detail modal (view)": {
+    "violations": [],
+    "passes": 19,
+    "incomplete": []
+  },
+  "Activity modal (edit, with errors)": {
+    "violations": [],
+    "passes": 20,
+    "incomplete": []
+  },
+  "Confirm dialog": {
+    "violations": [],
+    "passes": 17,
+    "incomplete": []
+  },
+  "Filters with empty results": {
+    "violations": [],
+    "passes": 35,
+    "incomplete": []
+  },
+  "Conflict modal": {
+    "violations": [],
+    "passes": 22,
+    "incomplete": []
+  },
+  "500+ activities (virtualized)": {
+    "violations": [],
+    "passes": 40,
+    "incomplete": [
+      "color-contrast",
+      "label-content-name-mismatch"
+    ]
+  },
+  "500+ activities (dark)": {
+    "violations": [],
+    "passes": 40,
+    "incomplete": [
+      "color-contrast",
+      "label-content-name-mismatch"
+    ]
+  }
+}

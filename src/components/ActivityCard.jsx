@@ -46,7 +46,7 @@ function ActivityCard({ card, currency, top, height, onOpen, onDelete, onMoveBy 
             aria-label={`Delete ${card.title}`}
             className="rounded px-1 text-slate-600 hover:bg-red-100 hover:text-red-700 dark:text-slate-300 dark:hover:bg-red-900/40"
           >
-            ✕
+            <span aria-hidden="true">✕</span>
           </button>
         </div>
         <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
